@@ -5,6 +5,7 @@ from Src.Dtos.filter_dto import filter_dto
 from Src.Dtos.report_result_dto import report_result_dto
 from Src.Dtos.report_type_dto import report_type_enum
 from Src.Logics.convert_factory import convert_factory
+from Src.Logics.deserialize_factory import deserialize_factory
 from Src.Logics.report_factory import report_factory
 from Src.Logics.storage_manager import storage_manager
 from Src.Logics.storage_service import storage_service
@@ -196,7 +197,7 @@ def filter_entities(domain_type: str, body: dict = None, **kwargs):
     data = body if body is not None else flask.request.get_json(silent=True)
 
     try:
-        dto = filter_dto.from_dict(data)
+        dto = deserialize_factory().deserialize(data or {}, target_type=filter_dto)
         items = service.filter_entities(domain_type, dto)
         converter = convert_factory()
         converted = [converter.convert(item) for item in items]
@@ -211,7 +212,7 @@ def get_osv_report(body: dict = None, **kwargs):
     data = body if body is not None else flask.request.get_json(silent=True)
 
     try:
-        dto = filter_dto.from_dict(data)
+        dto = deserialize_factory().deserialize(data or {}, target_type=filter_dto)
         rows = service.get_osv(dto)
         converter = convert_factory()
         converted = [converter.convert(row) for row in rows]

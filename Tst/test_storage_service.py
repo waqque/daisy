@@ -144,10 +144,8 @@ def test_osv_convertor_direct_and_factory_conversion():
 
     factory_dict = convert_factory().convert(row)
     convertor_dict = osv_convertor().convert(row)
-    model_delegated_dict = row.to_dict()
 
     assert factory_dict == convertor_dict
-    assert model_delegated_dict == factory_dict
     assert factory_dict["storage"]["name"] == "Склад №1"
     assert factory_dict["nomenclature"]["name"] == "Мука"
     assert factory_dict["opening_balance"] == 5.0

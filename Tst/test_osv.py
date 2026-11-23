@@ -3,6 +3,7 @@ import pytest
 from Src.Core.exceptions import argument_exception
 from Src.Dtos.filter_dto import filter_dto
 from Src.Dtos.filter_type_enum import filter_type_enum
+from Src.Logics.convert_factory import convert_factory
 from Src.Logics.osv_service import osv_service
 from Src.Logics.storage_manager import storage_manager
 from Src.Models.nomenclature_group_model import nomenclature_group_model
@@ -34,7 +35,7 @@ def test_transaction_model_create_and_properties():
         transaction_model.create(st, nom, unit, 0.0, dt)
 
 
-def test_osv_row_model_to_dict():
+def test_osv_row_model_convert():
     st = storage_model.create("Склад 1")
     grp = nomenclature_group_model.create("Сырье")
     unit = range_model.create_gram("грамм")
@@ -46,7 +47,7 @@ def test_osv_row_model_to_dict():
     assert row.outcome == 40.0
     assert row.closing_balance == 70.0
 
-    d = row.to_dict()
+    d = convert_factory().convert(row)
     assert d["storage"]["name"] == "Склад 1"
     assert d["nomenclature"]["name"] == "Сахар"
     assert d["opening_balance"] == 10.0

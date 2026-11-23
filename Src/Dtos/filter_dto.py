@@ -1,22 +1,7 @@
 import datetime
-from typing import Any, Dict, List, Optional, Union
+from typing import Any, List, Optional, Union
 from Src.Core.exceptions import argument_exception
 from Src.Dtos.filter_type_enum import filter_type_enum
-
-
-# Служебные ключи JSON, которые не считаются именами полей модели
-_RESERVED_KEYS = {
-    "domain_type",
-    "entity_type",
-    "filters",
-    "field_name",
-    "field",
-    "filter_type",
-    "type",
-    "value",
-    "start_period",
-    "end_period",
-}
 
 
 class filter_item_dto:
@@ -70,29 +55,16 @@ class filter_item_dto:
     def value(self, value: Any) -> None:
         self.__value = value
 
-    def to_dict(self) -> Dict[str, Any]:
-        # Сериализация условия в словарь
-        return {
-            "field_name": self.field_name,
-            "filter_type": self.filter_type.name,
-            "value": self.value,
-        }
-
-    @classmethod
-    def from_dict(cls, data: Dict[str, Any]) -> "filter_item_dto":
-        # Разбор одного условия из словаря запроса
-        if not isinstance(data, dict):
-            return cls()
-        field_name = data.get("field_name", data.get("field", ""))
-        ft = data.get("filter_type", data.get("type", filter_type_enum.EQUALS))
-        val = data.get("value", "")
-        return cls(field_name=field_name, filter_type=ft, value=val)
-
 
 class filter_dto:
-    # DTO с набором условий фильтрации и опциональным периодом для ОСВ
+    # DTO с условиями фильтрации и опциональным периодом для ОСВ
     __filters: List[filter_item_dto]
     __domain_type: str = ""
+    __field_name: str = ""
+    __filter_type: filter_type_enum = filter_type_enum.EQUALS
+    __value: Any = ""
+    __name: str = ""
+    __unique_code: str = ""
     __start_period: Optional[datetime.datetime] = None
     __end_period: Optional[datetime.datetime] = None
 
@@ -105,6 +77,11 @@ class filter_dto:
     ) -> None:
         self.__filters = []
         self.__domain_type = ""
+        self.__field_name = ""
+        self.__filter_type = filter_type_enum.EQUALS
+        self.__value = ""
+        self.__name = ""
+        self.__unique_code = ""
         self.__start_period = None
         self.__end_period = None
         if filters is not None:
@@ -132,8 +109,20 @@ class filter_dto:
 
     @property
     def filters(self) -> List[filter_item_dto]:
-        # Копия списка условий фильтрации
-        return list(self.__filters)
+        # Итоговый список условий фильтрации (включая одиночные поля DTO, если они заданы)
+        result = list(self.__filters)
+        existing = {f.field_name for f in result}
+
+        if self.__field_name and self.__field_name not in existing:
+            result.append(filter_item_dto(self.__field_name, self.__filter_type, self.__value))
+            existing.add(self.__field_name)
+        if self.__name and "name" not in existing:
+            result.append(filter_item_dto("name", self.__filter_type, self.__name))
+            existing.add("name")
+        if self.__unique_code and "unique_code" not in existing:
+            result.append(filter_item_dto("unique_code", self.__filter_type, self.__unique_code))
+
+        return result
 
     @filters.setter
     def filters(self, value: List[filter_item_dto]) -> None:
@@ -141,12 +130,9 @@ class filter_dto:
             raise argument_exception("filters", "Критерии фильтрации должны быть списком.")
         normalized = []
         for item in value:
-            if isinstance(item, filter_item_dto):
-                normalized.append(item)
-            elif isinstance(item, dict):
-                normalized.append(filter_item_dto.from_dict(item))
-            else:
-                raise argument_exception("filters", "Элемент фильтра должен быть filter_item_dto или dict.")
+            if not isinstance(item, filter_item_dto):
+                raise argument_exception("filters", "Элемент фильтра должен быть объектом filter_item_dto.")
+            normalized.append(item)
         self.__filters = normalized
 
     @property
@@ -162,6 +148,66 @@ class filter_dto:
         if not isinstance(value, str):
             raise argument_exception("domain_type", "Тип доменной модели должен быть строкой.")
         self.__domain_type = value.strip()
+
+    @property
+    def field_name(self) -> str:
+        # Имя поля для одиночного условия фильтрации
+        return self.__field_name
+
+    @field_name.setter
+    def field_name(self, value: str) -> None:
+        if value is None:
+            self.__field_name = ""
+            return
+        if not isinstance(value, str):
+            raise argument_exception("field_name", "Имя поля должно быть строкой.")
+        self.__field_name = value.strip()
+
+    @property
+    def filter_type(self) -> filter_type_enum:
+        # Тип сравнения для одиночного условия (EQUALS или LIKE)
+        return self.__filter_type
+
+    @filter_type.setter
+    def filter_type(self, value: Union[filter_type_enum, str]) -> None:
+        self.__filter_type = filter_type_enum.from_value(value)
+
+    @property
+    def value(self) -> Any:
+        # Значение для одиночного условия фильтрации
+        return self.__value
+
+    @value.setter
+    def value(self, value: Any) -> None:
+        self.__value = value
+
+    @property
+    def name(self) -> str:
+        # Быстрый фильтр по наименованию
+        return self.__name
+
+    @name.setter
+    def name(self, value: str) -> None:
+        if value is None:
+            self.__name = ""
+            return
+        if not isinstance(value, str):
+            raise argument_exception("name", "Наименование для фильтрации должно быть строкой.")
+        self.__name = value.strip()
+
+    @property
+    def unique_code(self) -> str:
+        # Быстрый фильтр по уникальному коду
+        return self.__unique_code
+
+    @unique_code.setter
+    def unique_code(self, value: str) -> None:
+        if value is None:
+            self.__unique_code = ""
+            return
+        if not isinstance(value, str):
+            raise argument_exception("unique_code", "Уникальный код для фильтрации должен быть строкой.")
+        self.__unique_code = value.strip()
 
     @property
     def start_period(self) -> Optional[datetime.datetime]:
@@ -197,52 +243,11 @@ class filter_dto:
         # Удобный способ добавить условие без ручного создания filter_item_dto
         return self.add_filter(filter_item_dto(field_name, filter_type, value))
 
-    def to_dict(self) -> Dict[str, Any]:
-        # Переводим DTO в словарь
-        result: Dict[str, Any] = {
-            "domain_type": self.domain_type,
-            "filters": [f.to_dict() for f in self.__filters],
-        }
-        if self.__start_period is not None:
-            result["start_period"] = self.__start_period.isoformat()
-        if self.__end_period is not None:
-            result["end_period"] = self.__end_period.isoformat()
-        return result
-
-    @classmethod
-    def from_dict(cls, data: Optional[Dict[str, Any]]) -> "filter_dto":
-        # Собираем filter_dto из входящего JSON (список filters, field_name/value или короткие поля)
-        result = cls()
-        if not data or not isinstance(data, dict):
-            return result
-
-        result.domain_type = str(data.get("domain_type", data.get("entity_type", "")))
-        result.start_period = data.get("start_period")
-        result.end_period = data.get("end_period")
-        default_ft = data.get("filter_type", filter_type_enum.EQUALS)
-
-        if "filters" in data and isinstance(data["filters"], list):
-            for item_data in data["filters"]:
-                if isinstance(item_data, dict):
-                    result.add_filter(filter_item_dto.from_dict(item_data))
-                elif isinstance(item_data, filter_item_dto):
-                    result.add_filter(item_data)
-        elif "field_name" in data and "value" in data:
-            result.add(str(data["field_name"]), default_ft, data["value"])
-
-        # Остальные ключи в словаре (например name или unique_code) тоже превращаем в фильтры
-        existing_fields = {f.field_name for f in result.filters}
-        for key, val in data.items():
-            if key not in _RESERVED_KEYS and key not in existing_fields:
-                result.add(str(key), default_ft, val)
-
-        return result
-
     def __iter__(self):
-        return iter(self.__filters)
+        return iter(self.filters)
 
     def __len__(self) -> int:
-        return len(self.__filters)
+        return len(self.filters)
 
 
 __all__ = ["filter_type_enum", "filter_item_dto", "filter_dto"]

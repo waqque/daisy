@@ -380,6 +380,10 @@ components:
     FilterDto:
       type: object
       properties:
+        name:
+          type: string
+        unique_code:
+          type: string
         field_name:
           type: string
         filter_type:

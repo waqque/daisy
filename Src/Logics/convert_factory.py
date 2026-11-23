@@ -1,4 +1,5 @@
 import datetime
+from enum import Enum
 from typing import Dict, Optional, Type
 from Src.Core.abstract_convert_factory import abstract_convert_factory
 from Src.Core.abstract_convertor import abstract_convertor
@@ -30,6 +31,7 @@ class convert_factory(abstract_convert_factory):
             float: self._basic_convertor,
             str: self._basic_convertor,
             bool: self._basic_convertor,
+            Enum: self._basic_convertor,
             datetime.datetime: self._datetime_convertor,
             datetime.date: self._datetime_convertor,
             datetime.time: self._datetime_convertor,
@@ -101,10 +103,10 @@ class convert_factory(abstract_convert_factory):
             return None
         visited.add(item_id)
 
-        # Для простого типа или DateTime используем конвертор из маппинга
-        target_type = type(item)
-        if target_type in self._mapping:
-            return self._mapping[target_type].convert(item)
+        # Для простого типа, Enum, DateTime или явно зарегистрированной модели используем конвертор из маппинга
+        for registered_type, conv in self._mapping.items():
+            if isinstance(item, registered_type):
+                return conv.convert(item)
 
         # Для составного объекта извлекаем поля и подбираем конвертор по каждому полю через фабрику
         fields = abstract_convertor._extract_fields(item)

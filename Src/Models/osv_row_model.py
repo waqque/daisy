@@ -1,4 +1,3 @@
-from typing import Any, Dict
 from Src.Core.abstract_model import base_model
 from Src.Models.nomenclature_model import nomenclature_model
 from Src.Models.range_model import range_model
@@ -69,8 +68,3 @@ class osv_row_model(base_model):
     def closing_balance(self) -> float:
         # Конечный остаток (начальный + приход - расход)
         return self.__closing_balance
-
-    def to_dict(self) -> Dict[str, Any]:
-        # Переводим строку в словарь через общую фабрику конверторов
-        from Src.Logics.convert_factory import convert_factory
-        return convert_factory().convert(self)

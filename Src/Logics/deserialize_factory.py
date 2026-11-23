@@ -20,16 +20,19 @@ class deserialize_factory(abstract_deserialize_factory):
 
     @classmethod
     def _get_models(cls) -> Dict[str, Type]:
-        # Сбор всех классов моделей через рефлексию
-        models_dir = os.path.join(os.path.dirname(__file__), "..", "Models")
+        # Сбор всех классов моделей и DTO через рефлексию
+        base_dir = os.path.join(os.path.dirname(__file__), "..")
         discovered: Dict[str, Type] = {}
-        if os.path.exists(models_dir):
-            for file_name in os.listdir(models_dir):
+        for folder, suffix in (("Models", "_model"), ("Dtos", "_dto")):
+            target_dir = os.path.join(base_dir, folder)
+            if not os.path.exists(target_dir):
+                continue
+            for file_name in os.listdir(target_dir):
                 if file_name.endswith(".py") and not file_name.startswith("__"):
                     module_name = file_name[:-3]
-                    mod = importlib.import_module(f"Src.Models.{module_name}")
+                    mod = importlib.import_module(f"Src.{folder}.{module_name}")
                     for attr_name, attr_val in inspect.getmembers(mod, inspect.isclass):
-                        if attr_val.__module__ == mod.__name__ and attr_name.endswith("_model"):
+                        if attr_val.__module__ == mod.__name__ and attr_name.endswith(suffix):
                             discovered[attr_name] = attr_val
 
         def get_all_subclasses(c: Type[base_model]) -> set:
@@ -194,8 +197,9 @@ class deserialize_factory(abstract_deserialize_factory):
             self._instances[instance.id] = instance
 
         # Заполнение свойств объекта из данных
+        is_domain_model = issubclass(model_cls, base_model)
         for key, val in data.items():
-            if key in ("id", "unique_code", "type"):
+            if key == "type" or (is_domain_model and key in ("id", "unique_code")):
                 continue
 
             prop = getattr(model_cls, key, None)
@@ -216,18 +220,47 @@ class deserialize_factory(abstract_deserialize_factory):
                 if prop.fset is not None:
                     setattr(instance, key, nested_obj)
             elif isinstance(val, (list, tuple)):
-                # Для коллекций строк рецепта используем метод add_row
+                # Для коллекций строк рецепта используем метод add_row, для остальных - тип элемента списка
                 if hasattr(instance, "add_row"):
                     row_type = self._extract_collection_item_type(instance, "add_row")
                     for item in val:
                         row_obj = self.deserialize(item, target_type=row_type)
                         instance.add_row(row_obj)
+                elif prop.fset is not None:
+                    item_type = self._extract_list_item_type(prop, model_cls)
+                    items = [self.deserialize(item, target_type=item_type) for item in val]
+                    setattr(instance, key, items)
             else:
                 # Для скалярных значений (числа, строки)
                 if prop.fset is not None:
                     setattr(instance, key, val)
 
         return instance
+
+    def _extract_list_item_type(self, prop: property, owner_cls: Type) -> Optional[Type]:
+        # Определяем тип элементов списка по аннотации возвращаемого значения свойства
+        if not prop.fget:
+            return None
+
+        ret = prop.fget.__annotations__.get("return")
+        if ret is None:
+            return None
+
+        if get_origin(ret) in (list, tuple, set):
+            args = get_args(ret)
+            if not args:
+                return None
+            item_ann = args[0]
+            if isinstance(item_ann, (str, ForwardRef)):
+                ref_name = item_ann.__forward_arg__ if isinstance(item_ann, ForwardRef) else item_ann
+                if ref_name in self.models:
+                    return self.models[ref_name]
+                if ref_name == owner_cls.__name__:
+                    return owner_cls
+            if inspect.isclass(item_ann):
+                return item_ann
+
+        return None
 
     def _extract_type_from_property(self, prop: property, owner_cls: Type[base_model]) -> Optional[Type[base_model]]:
         # Определение типа свойства через аннотацию возвращаемого значения геттера

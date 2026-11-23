@@ -3,6 +3,8 @@ import pytest
 from Src.Core.exceptions import argument_exception
 from Src.Dtos.filter_dto import filter_dto, filter_item_dto
 from Src.Dtos.filter_type_enum import filter_type_enum
+from Src.Logics.convert_factory import convert_factory
+from Src.Logics.deserialize_factory import deserialize_factory
 
 
 def test_filter_type_enum_values():
@@ -30,12 +32,14 @@ def test_filter_item_dto_creation_and_properties():
     assert item.value == "Сахар"
 
 
-def test_filter_item_dto_to_dict_and_from_dict():
+def test_filter_item_dto_convert_and_deserialize():
+    # Проверяем сериализацию и десериализацию элемента фильтра через общие фабрики
     orig = filter_item_dto("name", "like", "мука")
-    d = orig.to_dict()
+    d = convert_factory().convert(orig)
     assert d == {"field_name": "name", "filter_type": "LIKE", "value": "мука"}
 
-    restored = filter_item_dto.from_dict(d)
+    restored = deserialize_factory().deserialize(d, target_type=filter_item_dto)
+    assert isinstance(restored, filter_item_dto)
     assert restored.field_name == "name"
     assert restored.filter_type == filter_type_enum.LIKE
     assert restored.value == "мука"
@@ -53,7 +57,8 @@ def test_filter_dto_creation_and_add():
     assert [f.field_name for f in dto] == ["name", "unique_code"]
 
 
-def test_filter_dto_from_dict_with_filters_list():
+def test_filter_dto_deserialize_with_filters_list():
+    # Десериализация filter_dto со списком вложенных filter_item_dto
     data = {
         "domain_type": "ranges",
         "filters": [
@@ -61,7 +66,8 @@ def test_filter_dto_from_dict_with_filters_list():
             {"field_name": "unique_code", "filter_type": "LIKE", "value": "001"},
         ],
     }
-    dto = filter_dto.from_dict(data)
+    dto = deserialize_factory().deserialize(data, target_type=filter_dto)
+    assert isinstance(dto, filter_dto)
     assert dto.domain_type == "ranges"
     assert len(dto.filters) == 2
     assert dto.filters[0].field_name == "name"
@@ -70,13 +76,43 @@ def test_filter_dto_from_dict_with_filters_list():
     assert dto.filters[1].filter_type == filter_type_enum.LIKE
 
 
-def test_filter_dto_from_dict_with_shorthand_fields():
+def test_filter_dto_deserialize_with_shorthand_fields():
+    # Десериализация короткого фильтра по полям name и unique_code
     data = {"name": "Блинчики", "filter_type": "LIKE"}
-    dto = filter_dto.from_dict(data)
+    dto = deserialize_factory().deserialize(data, target_type=filter_dto)
     assert len(dto.filters) == 1
     assert dto.filters[0].field_name == "name"
     assert dto.filters[0].filter_type == filter_type_enum.LIKE
     assert dto.filters[0].value == "Блинчики"
+
+    code_dto = deserialize_factory().deserialize(
+        {"unique_code": "code-123", "filter_type": "EQUALS"},
+        target_type=filter_dto,
+    )
+    assert len(code_dto.filters) == 1
+    assert code_dto.filters[0].field_name == "unique_code"
+    assert code_dto.filters[0].value == "code-123"
+
+
+def test_filter_dto_roundtrip_serialize_deserialize():
+    # Полный цикл: filter_dto -> convert_factory -> deserialize_factory
+    orig = filter_dto(
+        domain_type="nomenclatures",
+        start_period=datetime.datetime(2026, 11, 10, 0, 0),
+        end_period=datetime.datetime(2026, 11, 15, 0, 0),
+    )
+    orig.add("name", filter_type_enum.LIKE, "Сахар")
+
+    serialized = convert_factory().convert(orig)
+    restored = deserialize_factory().deserialize(serialized, target_type=filter_dto)
+
+    assert restored.domain_type == "nomenclatures"
+    assert restored.start_period == orig.start_period
+    assert restored.end_period == orig.end_period
+    assert len(restored.filters) == 1
+    assert restored.filters[0].field_name == "name"
+    assert restored.filters[0].filter_type == filter_type_enum.LIKE
+    assert restored.filters[0].value == "Сахар"
 
 
 def test_filter_dto_period_parsing():
@@ -84,7 +120,7 @@ def test_filter_dto_period_parsing():
         "start_period": "2026-11-11T00:00:00",
         "end_period": "2026-11-15T00:00:00",
     }
-    dto = filter_dto.from_dict(data)
+    dto = deserialize_factory().deserialize(data, target_type=filter_dto)
     assert dto.start_period == datetime.datetime(2026, 11, 11, 0, 0)
     assert dto.end_period == datetime.datetime(2026, 11, 15, 0, 0)
     assert len(dto.filters) == 0
