@@ -1,20 +1,47 @@
 import io
 import connexion
 import flask
+from Src.Core.event_type import event_type, log_level
 from Src.Dtos.filter_dto import filter_dto
 from Src.Dtos.report_result_dto import report_result_dto
 from Src.Dtos.report_type_dto import report_type_enum
 from Src.Logics.convert_factory import convert_factory
 from Src.Logics.deserialize_factory import deserialize_factory
+from Src.Logics.log_service import log_service
+from Src.Logics.observe_service import observe_service
 from Src.Logics.report_factory import report_factory
+from Src.Logics.settings_manager import settings_manager
 from Src.Logics.storage_manager import storage_manager
 from Src.Logics.storage_service import storage_service
 
 api = connexion.FlaskApp(__name__, specification_dir="./")
 
-# Инициализация хранилища данных и настроек
+# Инициализация наблюдателя логирования, хранилища данных и сервиса CRUD
+logger = log_service()
 storage = storage_manager()
 service = storage_service(storage)
+
+
+SWAGGER_UI_PREFIX = "/ui/"
+
+
+@api.app.after_request
+def _log_web_call(response):
+    # Логирование вызовов Web-методов
+    path = flask.request.path or ""
+    if path.startswith(SWAGGER_UI_PREFIX) and "." in path:
+        return response
+
+    status = response.status_code
+    lvl = log_level.ERROR if status >= 500 else (log_level.WARNING if status >= 400 else log_level.INFO)
+    observe_service.raise_event(
+        event_type.WEB_CALL,
+        level=lvl,
+        source="web_api",
+        operation=f"{flask.request.method} {path}",
+        message=f"{flask.request.method} {path} -> {status}",
+    )
+    return response
 
 
 def create_response(report, result: report_result_dto, filename: str = "report"):
@@ -219,6 +246,39 @@ def get_osv_report(body: dict = None, **kwargs):
         return flask.jsonify(converted), 200
     except Exception as exc:
         return flask.jsonify({"error": str(exc)}), 400
+
+
+# Получение текущих параметров настроек системы
+@api.route("/api/settings", methods=["GET"])
+def get_settings():
+    manager = settings_manager()
+    if not manager.is_loaded:
+        manager.load()
+    return flask.jsonify(convert_factory().convert(manager.settings)), 200
+
+
+# Изменение параметров настроек системы (логируется через Наблюдатель)
+@api.route("/api/settings", methods=["PUT"])
+def update_settings(body: dict = None, **kwargs):
+    data = body if body is not None else flask.request.get_json(silent=True)
+    if not data or not isinstance(data, dict):
+        return flask.jsonify({"error": "Тело запроса должно быть JSON объектом"}), 400
+
+    try:
+        updated = settings_manager().update_settings(data)
+        return flask.jsonify(convert_factory().convert(updated)), 200
+    except Exception as exc:
+        return flask.jsonify({"error": str(exc)}), 400
+
+
+# Получение журнала логирования (с опциональной фильтрацией по event_type)
+@api.route("/api/logs", methods=["GET"])
+def get_logs():
+    records = log_service().records
+    evt_filter = flask.request.args.get("event_type")
+    if evt_filter:
+        records = [r for r in records if r["event_type"] == evt_filter.strip().upper()]
+    return flask.jsonify(records), 200
 
 
 # Подключение спецификации OpenAPI / Swagger UI

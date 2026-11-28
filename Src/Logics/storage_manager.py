@@ -2,6 +2,8 @@ from typing import Optional
 from Src.Core.abstract_manager import abstract_manager
 from Src.Core.abstract_model import base_model
 from Src.Core.exceptions import argument_exception, operation_exception
+from Src.Core.event_type import event_type, log_level
+from Src.Logics.observe_service import observe_service
 from Src.Logics.settings_manager import settings_manager
 from Src.Models.nomenclature_group_model import nomenclature_group_model
 from Src.Models.nomenclature_model import nomenclature_model
@@ -113,6 +115,20 @@ class storage_manager(abstract_manager):
         self.__data[key].append(entity)
         self._version += 1
 
+        if key == self.transaction_key() and isinstance(entity, transaction_model):
+            self._notify_warehouse_operation("add_transaction", entity)
+
+    def _notify_warehouse_operation(self, operation: str, tx: transaction_model) -> None:
+        # Оповещение наблюдателей о складской операции
+        direction = "приход" if tx.value > 0 else "расход"
+        observe_service.raise_event(
+            event_type.STORAGE_OPERATION,
+            level=log_level.INFO,
+            source=type(self).__name__,
+            operation=operation,
+            message=f"{direction}: склад '{tx.storage.name}', '{tx.nomenclature.name}' ({tx.value} {tx.range.name})",
+        )
+
     def convert(self, data: dict) -> None:
         # Заполнение хранилища из словаря доменных сущностей
         if not isinstance(data, dict):
@@ -194,6 +210,8 @@ class storage_manager(abstract_manager):
             raise operation_exception(f"Элемент '{entity.name}' отсутствует в коллекции '{key}'.")
         self.__data[key].remove(entity)
         self._version += 1
+        if key == self.transaction_key() and isinstance(entity, transaction_model):
+            self._notify_warehouse_operation("remove_transaction", entity)
 
     def replace_entity(self, key: str, old_entity: base_model, new_entity: base_model) -> None:
         # Замена существующего элемента в коллекции
@@ -202,3 +220,5 @@ class storage_manager(abstract_manager):
         idx = self.__data[key].index(old_entity)
         self.__data[key][idx] = new_entity
         self._version += 1
+        if key == self.transaction_key() and isinstance(new_entity, transaction_model):
+            self._notify_warehouse_operation("update_transaction", new_entity)

@@ -262,3 +262,31 @@ sequenceDiagram
     SM-->>Client: Завершение инициализации
     deactivate SM
 ```
+
+---
+
+## 5. Диаграмма классов подсистемы логирования (Наблюдатель)
+
+```mermaid
+classDiagram
+    direction TB
+
+    class abstract_observer {
+        <<abstract>>
+        +handle_event(event: event_type, params: dict)* None
+    }
+
+    class observe_service {
+        +add(observer: abstract_observer)$ None
+        +remove(observer: abstract_observer)$ None
+        +raise_event(event: event_type, **params)$ None
+    }
+
+    class log_service {
+        +records: list
+        +handle_event(event: event_type, params: dict) None
+    }
+
+    abstract_observer <|-- log_service
+    observe_service "1" o-- "*" abstract_observer : Оповещает
+```

@@ -364,6 +364,60 @@ paths:
         '400':
           description: Ошибка запроса.
 
+  /api/settings:
+    get:
+      summary: Получить текущие параметры настроек системы
+      description: Возвращает актуальную модель настроек организации и логирования в формате JSON.
+      operationId: main.get_settings
+      responses:
+        '200':
+          description: Текущие параметры настроек.
+          content:
+            application/json:
+              schema:
+                type: object
+    put:
+      summary: Изменить параметры настроек системы
+      description: Обновляет указанные параметры настроек с автоматическим логированием изменений через шаблон Наблюдатель.
+      operationId: main.update_settings
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Настройки успешно обновлены.
+          content:
+            application/json:
+              schema:
+                type: object
+        '400':
+          description: Ошибка валидации параметров настроек.
+
+  /api/logs:
+    get:
+      summary: Получить журнал записей логирования
+      description: Возвращает список записей журнала (поддерживается фильтр по параметру event_type).
+      operationId: main.get_logs
+      parameters:
+        - name: event_type
+          in: query
+          required: false
+          schema:
+            type: string
+          description: Фильтр по типу события (CRUD_CREATE, STORAGE_OPERATION, WEB_CALL, SETTINGS_CHANGE и др.).
+      responses:
+        '200':
+          description: Список записей журнала логирования.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+
 components:
   schemas:
     FilterItemDto:

@@ -5,5 +5,7 @@
   "account": "40702810938000012345",
   "ownership_form": "ООО",
   "is_first_start": true,
-  "response_format": "TXT"
+  "response_format": "TXT",
+  "log_level": "DEBUG",
+  "log_file": "Logs/system_log.txt"
 }

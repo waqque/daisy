@@ -1,0 +1,27 @@
+[2026-11-28 11:32:43] [INFO] [SETTINGS_CHANGE] settings_manager.load - Загружены настройки из 'settings.json'
+[2026-11-28 11:32:43] [INFO] [WEB_CALL] web_api.GET /api/settings - GET /api/settings -> 200
+[2026-11-28 11:33:03] [INFO] [SETTINGS_CHANGE] settings_model.set_response_format - Параметр 'response_format': 'TXT' -> 'HTML'
+[2026-11-28 11:33:03] [INFO] [WEB_CALL] web_api.PUT /api/settings - PUT /api/settings -> 200
+[2026-11-28 11:33:53] [INFO] [STORAGE_OPERATION] storage_manager.add_transaction - приход: склад 'Главный склад', 'Сахар' (100.0 кг)
+[2026-11-28 11:33:53] [INFO] [STORAGE_OPERATION] storage_manager.add_transaction - расход: склад 'Главный склад', 'Сахар' (-25.0 кг)
+[2026-11-28 11:33:53] [INFO] [STORAGE_OPERATION] storage_manager.add_transaction - приход: склад 'Главный склад', 'Мука' (200.0 грамм)
+[2026-11-28 11:33:53] [INFO] [STORAGE_OPERATION] storage_manager.add_transaction - расход: склад 'Главный склад', 'Мука' (-50.0 грамм)
+[2026-11-28 11:33:53] [INFO] [STORAGE_OPERATION] storage_manager.add_transaction - приход: склад 'Холодильная камера', 'Яйцо' (150.0 шт)
+[2026-11-28 11:33:53] [INFO] [STORAGE_OPERATION] storage_manager.add_transaction - расход: склад 'Холодильная камера', 'Яйцо' (-30.0 шт)
+[2026-11-28 11:33:53] [INFO] [STORAGE_OPERATION] storage_manager.add_transaction - приход: склад 'Холодильная камера', 'Молоко 3.2%' (80.0 грамм)
+[2026-11-28 11:33:53] [INFO] [CRUD_CREATE] storage_service.create_entity - Создана 'Резервный склад' (storages)
+[2026-11-28 11:33:53] [INFO] [WEB_CALL] web_api.POST /api/entities/storages - POST /api/entities/storages -> 201
+[2026-11-28 11:34:13] [DEBUG] [CRUD_READ] storage_service.get_entity - Найдена 'Резервный склад' (storages)
+[2026-11-28 11:34:13] [INFO] [WEB_CALL] web_api.GET /api/entities/storages/c38ee04f-e744-467d-96fa-004f99305d99 - GET /api/entities/storages/c38ee04f-e744-467d-96fa-004f99305d99 -> 200
+[2026-11-28 11:35:50] [DEBUG] [CRUD_READ] storage_service.get_entity - Найдена 'Резервный склад' (storages)
+[2026-11-28 11:35:50] [INFO] [CRUD_UPDATE] storage_service.update_entity - Обновлена 'Резервный склад' -> 'Не наш склад' (storages)
+[2026-11-28 11:35:50] [INFO] [WEB_CALL] web_api.PUT /api/entities/storages/c38ee04f-e744-467d-96fa-004f99305d99 - PUT /api/entities/storages/c38ee04f-e744-467d-96fa-004f99305d99 -> 200
+[2026-11-28 11:36:22] [DEBUG] [CRUD_READ] storage_service.get_entity - Найдена 'Не наш склад' (storages)
+[2026-11-28 11:36:22] [INFO] [CRUD_DELETE] storage_service.delete_entity - Удалена 'Не наш склад' (storages)
+[2026-11-28 11:36:22] [INFO] [WEB_CALL] web_api.DELETE /api/entities/storages/c38ee04f-e744-467d-96fa-004f99305d99 - DELETE /api/entities/storages/c38ee04f-e744-467d-96fa-004f99305d99 -> 200
+[2026-11-28 11:37:12] [DEBUG] [CRUD_READ] storage_service.get_list - Список 'storages' (2 шт.)
+[2026-11-28 11:37:12] [INFO] [WEB_CALL] web_api.GET /api/entities/storages - GET /api/entities/storages -> 200
+[2026-11-28 11:37:29] [INFO] [WEB_CALL] web_api.GET /api/entities - GET /api/entities -> 200
+[2026-11-28 11:37:52] [INFO] [STORAGE_OPERATION] osv_service.build_osv - Расчет ОСВ: транзакций 0, строк 0
+[2026-11-28 11:37:52] [INFO] [WEB_CALL] web_api.POST /api/reports/osv - POST /api/reports/osv -> 200
+[2026-11-28 11:38:19] [INFO] [WEB_CALL] web_api.GET /api/logs - GET /api/logs -> 200

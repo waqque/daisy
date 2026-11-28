@@ -1,6 +1,7 @@
 import pytest
 from Src.Core.exceptions import argument_exception
 from Src.Logics.settings_manager import settings_manager
+from Src.Models.settings_model import settings_model
 
 
 # 1. Проверка успешной загрузки настроек по умолчанию из конфигурационного файла
@@ -230,4 +231,22 @@ def test_settings_manager_convert_response_format_default():
     manager.convert({})
 
     # Проверка
-    assert manager.settings.response_format.name == "TXT"
+    assert manager.settings.response_format.name == "TXT"
+
+
+# 16. Проверка работы обработчика изменений параметров в settings_model
+def test_settings_model_change_handler():
+    # Подготовка
+    captured = []
+    model = settings_model(on_change=lambda param, old_val, new_val: captured.append((param, old_val, new_val)))
+
+    # Действие
+    model.response_format = "CSV"
+    model.set_change_handler(None)
+    model.response_format = "HTML"
+
+    # Проверка
+    assert len(captured) == 1
+    assert captured[0] == ("response_format", "TXT", "CSV")
+    assert model.response_format.name == "HTML"
+

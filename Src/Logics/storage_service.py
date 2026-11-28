@@ -1,8 +1,10 @@
 from typing import Dict, Optional, Set, Tuple, Type, Union
 from Src.Core.abstract_model import base_model
+from Src.Core.event_type import event_type, log_level
 from Src.Core.exceptions import argument_exception, operation_exception
 from Src.Dtos.filter_dto import filter_dto
 from Src.Logics.deserialize_factory import deserialize_factory
+from Src.Logics.observe_service import observe_service
 from Src.Logics.osv_service import osv_service
 from Src.Logics.prototype import prototype
 from Src.Logics.storage_manager import storage_manager
@@ -140,24 +142,37 @@ class storage_service:
         c = str(code).strip().lower()
         return self.__id_index.get((key, c))
 
+    def _log(self, evt: event_type, operation: str, message: str, level: log_level = log_level.INFO) -> None:
+        # Публикация события CRUD-операции в сервис наблюдателей
+        observe_service.raise_event(evt, level=level, source=type(self).__name__, operation=operation, message=message)
+
     def get_list(self, entity_type: str) -> list:
         self._ensure_loaded()
         key = self.resolve_key(entity_type)
         if not key:
-            raise argument_exception("entity_type", f"Неподдерживаемый тип сущности: {entity_type}")
-        return self.__storage.data.get(key, [])
+            msg = f"Неподдерживаемый тип сущности: {entity_type}"
+            self._log(event_type.ERROR, "get_list", msg, log_level.ERROR)
+            raise argument_exception("entity_type", msg)
+        items = self.__storage.data.get(key, [])
+        self._log(event_type.CRUD_READ, "get_list", f"Список '{key}' ({len(items)} шт.)", log_level.DEBUG)
+        return items
 
     def get_entity(self, entity_type: str, entity_code: str):
         self._ensure_loaded()
         key = self.resolve_key(entity_type)
         if not key:
-            return None, f"Неподдерживаемый тип сущности: {entity_type}", 400
+            msg = f"Неподдерживаемый тип сущности: {entity_type}"
+            self._log(event_type.ERROR, "get_entity", msg, log_level.ERROR)
+            return None, msg, 400
 
         entity = self.get_by_code(key, entity_code)
         if entity is not None:
+            self._log(event_type.CRUD_READ, "get_entity", f"Найдена '{entity.name}' ({key})", log_level.DEBUG)
             return entity, None, 200
 
-        return None, f"Сущность типа '{entity_type}' с кодом '{entity_code}' не найдена.", 404
+        msg = f"Сущность типа '{entity_type}' с кодом '{entity_code}' не найдена."
+        self._log(event_type.CRUD_READ, "get_entity", msg, log_level.WARNING)
+        return None, msg, 404
 
     def get_default_recipe(self, recipe_name: Optional[str] = None) -> Optional[base_model]:
         self._ensure_loaded()
@@ -173,13 +188,21 @@ class storage_service:
         key = self.resolve_key(entity_type)
         model_cls = self.get_model_type(entity_type)
         if not key or model_cls is None:
-            raise argument_exception("entity_type", f"Неподдерживаемый тип сущности: {entity_type}")
+            msg = f"Неподдерживаемый тип сущности: {entity_type}"
+            self._log(event_type.ERROR, "create_entity", msg, log_level.ERROR)
+            raise argument_exception("entity_type", msg)
 
-        factory = deserialize_factory()
-        entity = factory.deserialize(data, target_type=model_cls)
-        self.__storage.add_entity(key, entity)
-        self._index_entity(entity, key)
-        self._storage_version = getattr(self.__storage, "version", 0)
+        try:
+            factory = deserialize_factory()
+            entity = factory.deserialize(data, target_type=model_cls)
+            self.__storage.add_entity(key, entity)
+            self._index_entity(entity, key)
+            self._storage_version = getattr(self.__storage, "version", 0)
+        except Exception as exc:
+            self._log(event_type.ERROR, "create_entity", f"Ошибка создания в '{key}': {exc}", log_level.ERROR)
+            raise
+
+        self._log(event_type.CRUD_CREATE, "create_entity", f"Создана '{entity.name}' ({key})")
         return entity
 
     def get_dependencies(self, entity: base_model) -> list:
@@ -192,19 +215,22 @@ class storage_service:
     def delete_entity(self, key_or_type: str, code_or_id: str) -> None:
         entity, err_msg, _ = self.get_entity(key_or_type, code_or_id)
         if err_msg or entity is None:
-            raise operation_exception(f"Сущность не найдена: {err_msg}")
+            msg = f"Сущность не найдена: {err_msg}"
+            self._log(event_type.ERROR, "delete_entity", msg, log_level.ERROR)
+            raise operation_exception(msg)
 
         key = self.resolve_key(key_or_type)
         deps = self.get_dependencies(entity)
         if deps:
             dep_names = ", ".join(f"'{d.name}' ({d.type})" for d in deps)
-            raise operation_exception(
-                f"Невозможно удалить сущность '{entity.name}' ({entity.type}), так как на нее ссылаются: {dep_names}."
-            )
+            msg = f"Невозможно удалить сущность '{entity.name}' ({entity.type}), так как на нее ссылаются: {dep_names}."
+            self._log(event_type.ERROR, "delete_entity", msg, log_level.ERROR)
+            raise operation_exception(msg)
 
         self.__storage.remove_entity(key, entity)
         self._unindex_entity(entity, key)
         self._storage_version = getattr(self.__storage, "version", 0)
+        self._log(event_type.CRUD_DELETE, "delete_entity", f"Удалена '{entity.name}' ({key})")
 
     @classmethod
     def _replace_collection_references(cls, collection: Union[list, tuple, set], new_entity: base_model) -> None:
@@ -248,38 +274,48 @@ class storage_service:
     ) -> base_model:
         entity, err_msg, _ = self.get_entity(key_or_type, code_or_id)
         if err_msg or entity is None:
-            raise operation_exception(f"Сущность не найдена: {err_msg}")
+            msg = f"Сущность не найдена: {err_msg}"
+            self._log(event_type.ERROR, "update_entity", msg, log_level.ERROR)
+            raise operation_exception(msg)
 
         key = self.resolve_key(key_or_type)
         expected_type = self.get_model_type(key)
         if not key or expected_type is None:
-            raise operation_exception(f"Неподдерживаемый тип сущности: {key_or_type}")
+            msg = f"Неподдерживаемый тип сущности: {key_or_type}"
+            self._log(event_type.ERROR, "update_entity", msg, log_level.ERROR)
+            raise operation_exception(msg)
 
-        if isinstance(new_data_or_entity, dict):
-            req_data = dict(new_data_or_entity)
-            if "id" not in req_data and "unique_code" not in req_data:
-                req_data["id"] = entity.id
-            new_entity = deserialize_factory().deserialize(req_data, target_type=expected_type)
-        else:
-            new_entity = new_data_or_entity
+        try:
+            if isinstance(new_data_or_entity, dict):
+                req_data = dict(new_data_or_entity)
+                if "id" not in req_data and "unique_code" not in req_data:
+                    req_data["id"] = entity.id
+                new_entity = deserialize_factory().deserialize(req_data, target_type=expected_type)
+            else:
+                new_entity = new_data_or_entity
 
-        if not isinstance(new_entity, expected_type):
-            raise argument_exception(
-                "new_entity",
-                f"Новый объект должен иметь тип {expected_type.__name__}, получен {type(new_entity).__name__}.",
-            )
+            if not isinstance(new_entity, expected_type):
+                raise argument_exception(
+                    "new_entity",
+                    f"Новый объект должен иметь тип {expected_type.__name__}, получен {type(new_entity).__name__}.",
+                )
 
-        deps = self.get_dependencies(entity)
-        if new_entity.id != entity.id and deps:
-            dep_names = ", ".join(f"'{d.name}' ({d.type})" for d in deps)
-            raise operation_exception(
-                f"Запрещено изменять код (id) сущности '{entity.name}', так как она связана с: {dep_names}."
-            )
+            deps = self.get_dependencies(entity)
+            if new_entity.id != entity.id and deps:
+                dep_names = ", ".join(f"'{d.name}' ({d.type})" for d in deps)
+                raise operation_exception(
+                    f"Запрещено изменять код (id) сущности '{entity.name}', так как она связана с: {dep_names}."
+                )
 
-        self._validate_uniqueness(key, entity, new_entity)
-        self.__storage.replace_entity(key, entity, new_entity)
-        self._update_references(deps, new_entity)
-        self._build_indexes()
+            self._validate_uniqueness(key, entity, new_entity)
+            self.__storage.replace_entity(key, entity, new_entity)
+            self._update_references(deps, new_entity)
+            self._build_indexes()
+        except Exception as exc:
+            self._log(event_type.ERROR, "update_entity", f"Ошибка обновления '{entity.name}': {exc}", log_level.ERROR)
+            raise
+
+        self._log(event_type.CRUD_UPDATE, "update_entity", f"Обновлена '{entity.name}' -> '{new_entity.name}' ({key})")
         return new_entity
 
     def filter_entities(self, entity_type: str, filter: Optional[filter_dto] = None) -> list:
@@ -287,9 +323,9 @@ class storage_service:
         self._ensure_loaded()
         items = self.get_list(entity_type)
         proto = prototype(items)
-        if filter is not None:
-            return proto.clone(filter).data
-        return proto.data
+        result = proto.clone(filter).data if filter is not None else proto.data
+        self._log(event_type.CRUD_READ, "filter_entities", f"Фильтрация '{entity_type}': {len(result)} из {len(items)}")
+        return result
 
     def get_osv(self, filter: Optional[filter_dto] = None) -> list:
         # Формируем ОСВ с учетом переданного фильтра

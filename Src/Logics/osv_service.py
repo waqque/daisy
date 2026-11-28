@@ -1,5 +1,7 @@
 from typing import Dict, List, Optional, Tuple
+from Src.Core.event_type import event_type, log_level
 from Src.Dtos.filter_dto import filter_dto
+from Src.Logics.observe_service import observe_service
 from Src.Logics.prototype import prototype
 from Src.Logics.storage_manager import storage_manager
 from Src.Models.osv_row_model import osv_row_model
@@ -105,5 +107,13 @@ class osv_service:
                     closing_balance=closing,
                 )
             )
+
+        observe_service.raise_event(
+            event_type.STORAGE_OPERATION,
+            level=log_level.INFO,
+            source=type(self).__name__,
+            operation="build_osv",
+            message=f"Расчет ОСВ: транзакций {len(transactions)}, строк {len(rows)}",
+        )
 
         return rows
