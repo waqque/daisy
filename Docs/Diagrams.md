@@ -265,7 +265,7 @@ sequenceDiagram
 
 ---
 
-## 5. Диаграмма классов подсистемы логирования (Наблюдатель)
+## 5. Диаграмма классов подсистемы наблюдателей (логирование и очистка рецептов)
 
 ```mermaid
 classDiagram
@@ -287,6 +287,13 @@ classDiagram
         +handle_event(event: event_type, params: dict) None
     }
 
+    class recipe_service {
+        +storage: storage_manager
+        +clean_recipes(nomenclature: nomenclature_model) int
+        +handle_event(event: event_type, params: dict) None
+    }
+
     abstract_observer <|-- log_service
+    abstract_observer <|-- recipe_service
     observe_service "1" o-- "*" abstract_observer : Оповещает
 ```

@@ -186,7 +186,7 @@ paths:
                 type: object
     delete:
       summary: Удалить доменную сущность
-      description: Удаляет сущность (запрещено удалять, если сущность связана с другой доменной сущностью).
+      description: Удаляет сущность (при удалении номенклатуры очищает её из состава рецептов через Наблюдатель).
       operationId: main.delete_entity
       parameters:
         - name: entity_type

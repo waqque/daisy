@@ -9,6 +9,7 @@ from Src.Logics.convert_factory import convert_factory
 from Src.Logics.deserialize_factory import deserialize_factory
 from Src.Logics.log_service import log_service
 from Src.Logics.observe_service import observe_service
+from Src.Logics.recipe_service import recipe_service
 from Src.Logics.report_factory import report_factory
 from Src.Logics.settings_manager import settings_manager
 from Src.Logics.storage_manager import storage_manager
@@ -16,9 +17,10 @@ from Src.Logics.storage_service import storage_service
 
 api = connexion.FlaskApp(__name__, specification_dir="./")
 
-# Инициализация наблюдателя логирования, хранилища данных и сервиса CRUD
+# Инициализация наблюдателей, хранилища данных и сервиса CRUD
 logger = log_service()
 storage = storage_manager()
+recipe_observer = recipe_service(storage)
 service = storage_service(storage)
 
 

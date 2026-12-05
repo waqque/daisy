@@ -75,6 +75,9 @@ class log_service(abstract_observer):
 
     def handle_event(self, event: event_type, params: dict) -> None:
         # Обработка события от observe_service: фильтрация по уровню и запись в память и файл
+        if not event.is_log_event:
+            return
+
         settings = self._get_settings()
         min_level = settings.log_level if settings is not None else log_level.DEBUG
         level = log_level.from_value(params.get("level", log_level.INFO))
