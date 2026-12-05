@@ -33,6 +33,8 @@ class log_level(Enum):
 
 class event_type(Enum):
     # Типы наблюдаемых событий системы
+    BEFORE_DELETE = "BEFORE_DELETE"
+    DELETE_ENTITY = "DELETE_ENTITY"
     CRUD_CREATE = "CRUD_CREATE"
     CRUD_READ = "CRUD_READ"
     CRUD_UPDATE = "CRUD_UPDATE"
@@ -41,3 +43,8 @@ class event_type(Enum):
     WEB_CALL = "WEB_CALL"
     SETTINGS_CHANGE = "SETTINGS_CHANGE"
     ERROR = "ERROR"
+
+    @property
+    def is_log_event(self) -> bool:
+        # Определяет, предназначено ли событие для записи в журнал логов
+        return self not in (event_type.BEFORE_DELETE, event_type.DELETE_ENTITY)

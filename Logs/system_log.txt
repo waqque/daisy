@@ -25,3 +25,30 @@
 [2026-11-28 11:37:52] [INFO] [STORAGE_OPERATION] osv_service.build_osv - Расчет ОСВ: транзакций 0, строк 0
 [2026-11-28 11:37:52] [INFO] [WEB_CALL] web_api.POST /api/reports/osv - POST /api/reports/osv -> 200
 [2026-11-28 11:38:19] [INFO] [WEB_CALL] web_api.GET /api/logs - GET /api/logs -> 200
+[2026-12-04 13:03:24] [INFO] [SETTINGS_CHANGE] settings_manager.load - Загружены настройки из 'settings.json'
+[2026-12-04 13:03:24] [INFO] [STORAGE_OPERATION] storage_manager.add_transaction - приход: склад 'Главный склад', 'Сахар' (100.0 кг)
+[2026-12-04 13:03:24] [INFO] [STORAGE_OPERATION] storage_manager.add_transaction - расход: склад 'Главный склад', 'Сахар' (-25.0 кг)
+[2026-12-04 13:03:24] [INFO] [STORAGE_OPERATION] storage_manager.add_transaction - приход: склад 'Главный склад', 'Мука' (200.0 грамм)
+[2026-12-04 13:03:24] [INFO] [STORAGE_OPERATION] storage_manager.add_transaction - расход: склад 'Главный склад', 'Мука' (-50.0 грамм)
+[2026-12-04 13:03:24] [INFO] [STORAGE_OPERATION] storage_manager.add_transaction - приход: склад 'Холодильная камера', 'Яйцо' (150.0 шт)
+[2026-12-04 13:03:24] [INFO] [STORAGE_OPERATION] storage_manager.add_transaction - расход: склад 'Холодильная камера', 'Яйцо' (-30.0 шт)
+[2026-12-04 13:03:24] [INFO] [STORAGE_OPERATION] storage_manager.add_transaction - приход: склад 'Холодильная камера', 'Молоко 3.2%' (80.0 грамм)
+[2026-12-04 13:03:24] [INFO] [WEB_CALL] web_api.GET /api/entities - GET /api/entities -> 200
+[2026-12-04 13:05:04] [DEBUG] [CRUD_READ] storage_service.get_list - Список 'recipes' (1 шт.)
+[2026-12-04 13:05:04] [INFO] [WEB_CALL] web_api.GET /api/entities/recipes - GET /api/entities/recipes -> 200
+[2026-12-04 13:06:15] [WARNING] [CRUD_READ] storage_service.get_entity - Сущность типа 'nomenclatures' с кодом '27e2aafc-8491-4b59-ac54-68b2966c4de1' не найдена.
+[2026-12-04 13:06:15] [WARNING] [WEB_CALL] web_api.GET /api/entities/nomenclatures/27e2aafc-8491-4b59-ac54-68b2966c4de1 - GET /api/entities/nomenclatures/27e2aafc-8491-4b59-ac54-68b2966c4de1 -> 404
+[2026-12-04 13:06:37] [DEBUG] [CRUD_READ] storage_service.get_list - Список 'nomenclatures' (8 шт.)
+[2026-12-04 13:06:37] [INFO] [WEB_CALL] web_api.GET /api/entities/nomenclatures - GET /api/entities/nomenclatures -> 200
+[2026-12-04 13:06:56] [WARNING] [CRUD_READ] storage_service.get_entity - Сущность типа 'nomenclatures' с кодом '27e2aafc-8491-4b59-ac54-68b2966c4de1' не найдена.
+[2026-12-04 13:06:56] [WARNING] [WEB_CALL] web_api.GET /api/entities/nomenclatures/27e2aafc-8491-4b59-ac54-68b2966c4de1 - GET /api/entities/nomenclatures/27e2aafc-8491-4b59-ac54-68b2966c4de1 -> 404
+[2026-12-04 13:07:08] [DEBUG] [CRUD_READ] storage_service.get_list - Список 'nomenclatures' (8 шт.)
+[2026-12-04 13:07:08] [INFO] [WEB_CALL] web_api.GET /api/entities/nomenclatures - GET /api/entities/nomenclatures -> 200
+[2026-12-04 13:07:21] [WARNING] [CRUD_READ] storage_service.get_entity - Сущность типа 'nomenclatures' с кодом '4b18ba3c-f84c-40aa-8330-5f5e63aa1c49' не найдена.
+[2026-12-04 13:07:21] [WARNING] [WEB_CALL] web_api.GET /api/entities/nomenclatures/4b18ba3c-f84c-40aa-8330-5f5e63aa1c49 - GET /api/entities/nomenclatures/4b18ba3c-f84c-40aa-8330-5f5e63aa1c49 -> 404
+[2026-12-04 13:08:13] [WARNING] [CRUD_READ] storage_service.get_entity - Сущность типа 'nomenclatures' с кодом '4b18ba3c-f84c-40aa-8330-5f5e63aa1c49' не найдена.
+[2026-12-04 13:08:13] [ERROR] [ERROR] storage_service.delete_entity - Сущность не найдена: Сущность типа 'nomenclatures' с кодом '4b18ba3c-f84c-40aa-8330-5f5e63aa1c49' не найдена.
+[2026-12-04 13:08:13] [WARNING] [WEB_CALL] web_api.DELETE /api/entities/nomenclatures/4b18ba3c-f84c-40aa-8330-5f5e63aa1c49 - DELETE /api/entities/nomenclatures/4b18ba3c-f84c-40aa-8330-5f5e63aa1c49 -> 404
+[2026-12-04 13:08:20] [WARNING] [CRUD_READ] storage_service.get_entity - Сущность типа 'recipes' с кодом '4b18ba3c-f84c-40aa-8330-5f5e63aa1c49' не найдена.
+[2026-12-04 13:08:20] [ERROR] [ERROR] storage_service.delete_entity - Сущность не найдена: Сущность типа 'recipes' с кодом '4b18ba3c-f84c-40aa-8330-5f5e63aa1c49' не найдена.
+[2026-12-04 13:08:20] [WARNING] [WEB_CALL] web_api.DELETE /api/entities/recipes/4b18ba3c-f84c-40aa-8330-5f5e63aa1c49 - DELETE /api/entities/recipes/4b18ba3c-f84c-40aa-8330-5f5e63aa1c49 -> 404

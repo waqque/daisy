@@ -54,6 +54,10 @@ class storage_manager(abstract_manager):
         # Счетчик изменений хранилища, по которому сервис понимает, когда перестроить индексы
         return self._version
 
+    def notify_change(self) -> None:
+        # Обновляем версию хранилища, когда состав вложенных моделей изменился
+        self._version += 1
+
     def clear(self) -> None:
         # Очищаем все коллекции и сбрасываем флаг загрузки
         self.__data = {key: [] for key in self.__allowed_types}

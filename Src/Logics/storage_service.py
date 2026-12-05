@@ -197,7 +197,7 @@ class storage_service:
             entity = factory.deserialize(data, target_type=model_cls)
             self.__storage.add_entity(key, entity)
             self._index_entity(entity, key)
-            self._storage_version = getattr(self.__storage, "version", 0)
+            self._storage_version = self.__storage.version
         except Exception as exc:
             self._log(event_type.ERROR, "create_entity", f"Ошибка создания в '{key}': {exc}", log_level.ERROR)
             raise
@@ -212,6 +212,19 @@ class storage_service:
         deps = self.__reverse_dependency_index.get(entity.id, set())
         return [item for item in deps if item is not entity]
 
+    def _resolve_blocking_dependencies(self, entity: base_model, deps: list) -> list:
+        # Даем наблюдателям отметить зависимости, которые будут очищены при удалении
+        if not deps:
+            return []
+        resolved: Set[base_model] = set()
+        observe_service.raise_event(
+            event_type.BEFORE_DELETE,
+            entity=entity,
+            dependencies=list(deps),
+            resolved=resolved,
+        )
+        return [d for d in deps if d not in resolved]
+
     def delete_entity(self, key_or_type: str, code_or_id: str) -> None:
         entity, err_msg, _ = self.get_entity(key_or_type, code_or_id)
         if err_msg or entity is None:
@@ -220,7 +233,7 @@ class storage_service:
             raise operation_exception(msg)
 
         key = self.resolve_key(key_or_type)
-        deps = self.get_dependencies(entity)
+        deps = self._resolve_blocking_dependencies(entity, self.get_dependencies(entity))
         if deps:
             dep_names = ", ".join(f"'{d.name}' ({d.type})" for d in deps)
             msg = f"Невозможно удалить сущность '{entity.name}' ({entity.type}), так как на нее ссылаются: {dep_names}."
@@ -229,8 +242,11 @@ class storage_service:
 
         self.__storage.remove_entity(key, entity)
         self._unindex_entity(entity, key)
-        self._storage_version = getattr(self.__storage, "version", 0)
+        self._storage_version = self.__storage.version
         self._log(event_type.CRUD_DELETE, "delete_entity", f"Удалена '{entity.name}' ({key})")
+        observe_service.raise_event(event_type.DELETE_ENTITY, entity=entity, storage=self.__storage)
+        if self._storage_version != self.__storage.version:
+            self._build_indexes()
 
     @classmethod
     def _replace_collection_references(cls, collection: Union[list, tuple, set], new_entity: base_model) -> None:
